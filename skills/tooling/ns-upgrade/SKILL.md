@@ -62,7 +62,7 @@ Core supplies the scene delegate; do not declare one. In scene mode, code that r
 
 Bare globals, `static ObjCProtocols`, `@JavaProxy` and `@Interfaces` still work with a deprecation warning. Leave them for a separate change.
 
-The CLI also prints `Runtime options belong under runtimeOptions`. That is a deprecation, not a failure: move the keys it lists, such as `android.v8Flags` → `runtimeOptions.v8Flags`.
+The CLI also prints `Runtime options belong under runtimeOptions`. That is a deprecation, not a failure. Move the keys it lists (`android.v8Flags` → `runtimeOptions.v8Flags`) only once every teammate and CI run CLI 9.2: CLI 9.1 silently ignores `runtimeOptions`.
 
 **Vite projects:** use `vite` 8.4.3+, `@nativescript/vite` 8.4+, CLI 9.2 and both 9.2 runtimes together. Keep the config a plain object, not a function. Angular imports `angularConfig` from `@nativescript/vite-angular`; Solid needs Solid 2. Webpack projects can stay on webpack: do not combine a bundler switch with the upgrade.
 

@@ -1,6 +1,6 @@
 ---
 name: ns-uncaught-error-policy
-description: Use when a NativeScript app that used to crash on JS errors now silently keeps running (9.1 behavior change), when configuring uncaughtErrorPolicy in nativescript.config.ts, or when removing discardUncaughtJsExceptions — 'report' (the new default) logs and fires Application.uncaughtErrorEvent without crashing, 'throw' restores native crashes for crash reporters, and the key only works at the config's TOP level.
+description: Use when a NativeScript app that used to crash on JS errors now silently keeps running (9.1 behavior change), when configuring uncaughtErrorPolicy or runtimeOptions in nativescript.config.ts, or when removing discardUncaughtJsExceptions — 'report' (the new default) logs and fires Application.uncaughtErrorEvent without crashing, 'throw' restores native crashes for crash reporters, and where the key goes depends on the CLI version (runtimeOptions on 9.2+, top level on 9.1, never under ios/android).
 license: Apache-2.0
 metadata:
   author: NativeScript
@@ -16,14 +16,27 @@ NativeScript 9.1 changed the default handling of uncaught JS errors. The new `un
 
 Requires runtime 9.1+ on both platforms; older runtimes ignore the key and crash as before.
 
+**Where the key goes depends on the NativeScript CLI that builds the app** (`ns --version`, on every machine and in CI):
+
 ```ts
-// nativescript.config.ts
+// nativescript.config.ts, when every build uses CLI 9.2 or later
 export default {
   id: 'org.example.app',
-  uncaughtErrorPolicy: 'throw',   // TOP LEVEL ONLY — nested under ios/android it is silently ignored
-  // ...
-} as NativeScriptConfig;
+  runtimeOptions: {
+    uncaughtErrorPolicy: 'throw',
+  },
+};
 ```
+
+```ts
+// nativescript.config.ts, when any build still uses CLI 9.1
+export default {
+  id: 'org.example.app',
+  uncaughtErrorPolicy: 'throw',
+};
+```
+
+CLI 9.2 still honors the top-level key but deprecates it, and prints `Runtime options belong under runtimeOptions in nativescript.config.(js|ts)`. CLI 9.1 does not know `runtimeOptions`: the policy silently falls back to `'report'`. If unsure, keep the top-level key. If both are set, CLI 9.2 uses `runtimeOptions`.
 
 ## Which one do you want?
 
@@ -42,10 +55,10 @@ Application.on(Application.uncaughtErrorEvent, (args) => {
 
 ## The traps
 
-1. **Placement**: the key is read ONLY from the top level of `nativescript.config.ts`. A value nested under `ios: { }` or `android: { }` has no effect and no warning.
-2. **A leftover `discardUncaughtJsExceptions: true` defeats `'throw'`**: it routes errors to `discardedErrorEvent`, skips the fatal log, and suppresses the rethrow — hiding errors from crash reporters even though you asked for `'throw'`. Remove the legacy key when adopting the policy. (`discardUncaughtJsExceptions: false` is ignored — it does not restore crash-on-uncaught by itself.)
+1. **Placement**: a value nested under `ios: { }` or `android: { }` has no effect and no warning, on any CLI version. To check a build, look for a top-level `uncaughtErrorPolicy` in the generated app `package.json` (Android: `platforms/android/app/src/main/assets/app/package.json`).
+2. **A leftover `discardUncaughtJsExceptions: true` defeats `'throw'`**, wherever the policy is set: it routes errors to `discardedErrorEvent`, skips the fatal log, and suppresses the rethrow — hiding errors from crash reporters even though you asked for `'throw'`. Remove the legacy key when adopting the policy. (`discardUncaughtJsExceptions: false` is ignored — it does not restore crash-on-uncaught by itself.)
 3. **Diagnosis pattern**: "our app used to crash here, now it just logs and limps" after a 9.1 upgrade is this default change, not a fix in your code. Decide the policy deliberately.
 
 Event wiring, for completeness: the runtimes call `global.__onUncaughtError` → `Application.uncaughtErrorEvent` and `global.__onDiscardedError` → `Application.discardedErrorEvent`.
 
-Verified 2026-08 against @nativescript/core 9.1.0-rc.3: policy values, default, top-level-only placement and the discardUncaughtJsExceptions interaction read verbatim from packages/core/config/config.interface.ts and application/application-common.ts. Crash-reporter integration behavior under each policy untested from this repo — verify with your reporter.
+Verified 2026-12: key placement by running CLI 9.2.0's config-to-package.json code on each variant, and by reading the CLI 9.1.2 source. Policy values, default and the discardUncaughtJsExceptions interaction read from the @nativescript/core 9.2.2 and iOS runtime 9.2.0 sources. Crash-reporter behavior under each policy is untested; verify with your reporter.

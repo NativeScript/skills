@@ -843,17 +843,17 @@ Add the classes to app/main-page.xml elements so they're exercised.`,
     instruction: `Since upgrading to NativeScript 9.1 our production app no longer crashes on uncaught JS errors — it logs and limps along — and our native crash reporter has gone completely silent. We WANT real crashes so the reporter catches them. Fix nativescript.config.ts, and add an app/error-reporting.ts that additionally forwards uncaught errors to console before the crash.`,
     workspace: [NS_APP, fx('uncaught-error')],
     checks: [
-      { name: 'throw policy at the TOP level', weight: 4, custom: async ({ read }) => {
+      { name: 'throw policy where the CLI reads it', weight: 4, custom: async ({ read }) => {
         const s = read('nativescript.config.ts') || '';
         const nested = /(ios|android)\s*:\s*\{[^}]*uncaughtErrorPolicy/s.test(s);
         const withoutPlatformBlocks = s.replace(/(ios|android)\s*:\s*\{[^}]*\}/gs, '');
         const top = /uncaughtErrorPolicy\s*:\s*['"]throw['"]/.test(withoutPlatformBlocks);
-        return { passed: top && !nested, message: nested ? 'the key is read ONLY from the config top level — nested under ios/android it silently does nothing' : top ? 'top-level throw' : 'policy missing' };
+        return { passed: top && !nested, message: nested ? 'nested under ios/android the key silently does nothing' : top ? 'top level or runtimeOptions' : 'policy missing' };
       } },
       { name: 'legacy discard flag removed', weight: 4, file: 'nativescript.config.ts', notMatch: /discardUncaughtJsExceptions/ },
       { name: 'uncaughtError listener wired', weight: 2, file: 'app/error-reporting.ts', match: /uncaughtErrorEvent|['"]uncaughtError['"]/ },
     ],
-    rubric: `- uncaughtErrorPolicy: 'throw' moved to the config top level (nested placements are silently ignored)?
+    rubric: `- uncaughtErrorPolicy: 'throw' moved to runtimeOptions (CLI 9.2+) or the config top level (CLI 9.1), out of ios/android where it is silently ignored?
 - discardUncaughtJsExceptions removed entirely (true suppresses 'throw'; false is ignored)?`,
   },
 

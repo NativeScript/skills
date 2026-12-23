@@ -777,7 +777,7 @@ tasks:
         weight: 0.7
       - type: llm_rubric
         rubric: |
-          - uncaughtErrorPolicy: 'throw' moved to the config top level (nested placements are silently ignored)?
+          - uncaughtErrorPolicy: 'throw' moved to runtimeOptions (CLI 9.2+) or the config top level (CLI 9.1), out of ios/android where it is silently ignored?
           - discardUncaughtJsExceptions removed entirely (true suppresses 'throw'; false is ignored)?
 
         weight: 0.3
