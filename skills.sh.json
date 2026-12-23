@@ -50,7 +50,8 @@
       "skills": [
         "ns-file-qualifiers",
         "ns-snippets",
-        "ns-uncaught-error-policy"
+        "ns-uncaught-error-policy",
+        "ns-upgrade"
       ]
     },
     {

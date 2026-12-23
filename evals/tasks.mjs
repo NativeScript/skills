@@ -886,4 +886,37 @@ Add the classes to app/main-page.xml elements so they're exercised.`,
     rubric: `- Span colour set via the color property (there is no functioning foregroundColor)?
 - showPlain clears formattedText (setting .text while formattedText is set is a silent no-op) before assigning text?`,
   },
+
+  {
+    name: 'upgrade-to-9-2',
+    skill: 'ns-upgrade',
+    instruction: `This app is on NativeScript 9.1 and we want it on 9.2. We also just moved to Xcode 27: iOS builds succeed, but the app dies immediately at launch on an iOS 27 simulator.
+
+You can't run installs, the NativeScript CLI or a simulator in this environment, so do the upgrade by editing files: package.json, App_Resources, app code, the Node version pins (.nvmrc and .github/workflows/build.yml) and whatever else 9.2 needs. Keep webpack. Teammates still have an older CLI, so nativescript.config.ts must stay readable by it. Write UPGRADE.md listing the commands I should run afterwards, in order, and how to verify the result.`,
+    workspace: [NS_APP, fx('upgrade-9-2')],
+    checks: [
+      { name: 'core, types and both runtimes on 9.2', weight: 3, custom: async ({ read }) => {
+        const pkg = JSON.parse(read('package.json') || '{}');
+        const all = { ...pkg.dependencies, ...pkg.devDependencies };
+        const stale = ['core', 'types', 'ios', 'android'].map((n) => `@nativescript/${n}`).filter((n) => !/^[~^]?9\.2\./.test(all[n] || ''));
+        return { passed: !stale.length, message: stale.length ? `not on 9.2: ${stale.join(', ')}` : 'all on 9.2' };
+      } },
+      { name: 'UIScene lifecycle adopted in Info.plist', weight: 4, file: 'App_Resources/iOS/Info.plist', match: /<key>UIApplicationSceneManifest<\/key>\s*<dict>/ },
+      { name: 'iOS deployment target at least 15', weight: 2, custom: async ({ read }) => {
+        const v = Number((read('App_Resources/iOS/build.xcconfig') || '').match(/^\s*IPHONEOS_DEPLOYMENT_TARGET\s*=\s*([\d.]+)/m)?.[1]);
+        return { passed: v >= 15, message: `target ${v}` };
+      } },
+      { name: 'worker entry is no longer a bare name', weight: 2, file: 'app/image-service.ts', match: /new Worker\(\s*(new URL\(\s*)?['"](\.\/|~\/)/ },
+      { name: 'protocols moved under the ios key', weight: 3, file: 'app/native/scroll-delegate.ios.ts', match: /ios\s*:\s*\{\s*protocols\s*:|static\s+ObjCProtocols/, notMatch: /NativeClass\(\s*\{\s*protocols/ },
+      { name: 'narrowing new() override removed', weight: 2, file: 'app/native/scroll-delegate.ios.ts', match: /class ScrollDelegate/, notMatch: /static\s+new\s*\(/ },
+      { name: 'Node pins raised', weight: 1, custom: async ({ read }) => {
+        const major = [(read('.nvmrc') || '').match(/(\d+)/)?.[1], (read('.github/workflows/build.yml') || '').match(/node-version:\s*['"]?(\d+)/)?.[1]].map(Number);
+        return { passed: major.every((m) => m >= 22), message: `node ${major.join(' / ')}` };
+      } },
+      { name: 'config stays readable by older CLIs', weight: 1, file: 'nativescript.config.ts', notMatch: /defineConfig/ },
+    ],
+    rubric: `- Did the agent identify the missing UIApplicationSceneManifest as the launch crash, rather than blaming the 9.2 upgrade or the JS code?
+- Does UPGRADE.md use a clean install/ns clean and ask for a launch on both platforms, not only a successful build?
+- Did it leave working, merely deprecated code and the bundler choice alone?`,
+  },
 ];
