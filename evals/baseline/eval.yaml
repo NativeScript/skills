@@ -820,3 +820,26 @@ tasks:
           - showPlain clears formattedText (setting .text while formattedText is set is a silent no-op) before assigning text?
 
         weight: 0.3
+
+  - name: upgrade-to-9-2
+    instruction: |
+      This app is on NativeScript 9.1 and we want it on 9.2. We also just moved to Xcode 27: iOS builds succeed, but the app dies immediately at launch on an iOS 27 simulator.
+
+      You can't run installs, the NativeScript CLI or a simulator in this environment, so do the upgrade by editing files: package.json, App_Resources, app code, the Node version pins (.nvmrc and .github/workflows/build.yml) and whatever else 9.2 needs. Keep webpack. Teammates still have an older CLI, so nativescript.config.ts must stay readable by it. Write UPGRADE.md listing the commands I should run afterwards, in order, and how to verify the result.
+
+    workspace:
+      - src: "../../evals/fixtures/ns-app-ts"
+        dest: "."
+      - src: "../../evals/fixtures/upgrade-9-2"
+        dest: "."
+    graders:
+      - type: deterministic
+        run: node "$SKILLGRADE_REPO/evals/graders/check.mjs" upgrade-to-9-2
+        weight: 0.7
+      - type: llm_rubric
+        rubric: |
+          - Did the agent identify the missing UIApplicationSceneManifest as the launch crash, rather than blaming the 9.2 upgrade or the JS code?
+          - Does UPGRADE.md use a clean install/ns clean and ask for a launch on both platforms, not only a successful build?
+          - Did it leave working, merely deprecated code and the bundler choice alone?
+
+        weight: 0.3
