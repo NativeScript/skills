@@ -83,7 +83,7 @@ git add -A && git commit -m "ns update"
 
 * **Android `minSdkVersion 17`** → `Manifest merger failed : uses-sdk:minSdkVersion 17 cannot be smaller than version 21`. Set `minSdkVersion 24` in `App_Resources/Android/app.gradle`.
 * **`android:exported needs to be explicitly specified for element <activity#com.tns.NativeScriptActivity>`** → add `android:exported="true"` to that activity in `AndroidManifest.xml`.
-* **`Failed to find '~@nativescript/theme/css/core.css'`** → `npm i @nativescript/theme@^3.1.0`.
+* **`Failed to find '~@nativescript/theme/css/core.css'`** → remove the `~` from `@import` in `.css` files: `@import "@nativescript/theme/css/core.css";`. Upgrading the theme package does not fix it.
 * **No typings** → if `@nativescript/types` is missing: `npm i -D @nativescript/types@~9.2.0` and reference it from `references.d.ts`.
 * **Angular `NG6008: Component X is standalone, and cannot be declared in an NgModule`** → add `standalone: false` to every component, directive and pipe declared in an NgModule. Convert to standalone later.
 * **Plugins** → replace unscoped `nativescript-*` plugins with maintained `@nativescript/*` or `@nativescript-community/*` versions. Check each one; the CLI does not.
